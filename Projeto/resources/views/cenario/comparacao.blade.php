@@ -3,47 +3,20 @@
 @section('titulo', 'Comparação final')
 
 @section('conteudo')
-    @php
-        $atual = match ($variacao) {
-            'A' => [
-                'preview' => [
-                    ['label' => 'ACEITAR TUDO', 'classe' => 'btn-alto'],
-                    ['label' => 'Rejeitar', 'classe' => 'btn-baixo'],
-                    ['label' => 'Configurar', 'classe' => 'btn-baixo'],
-                ],
-                'empilhado' => true,
-            ],
-            'B' => [
-                'preview' => [
-                    ['label' => 'ACEITAR TUDO', 'classe' => 'btn-alto'],
-                    ['label' => 'Configurar preferências', 'classe' => 'btn-normal'],
-                ],
-                'empilhado' => false,
-            ],
-            'C' => [
-                'preview' => [
-                    ['label' => 'Sim, quero melhorar minha experiência', 'classe' => 'btn-normal'],
-                    ['label' => 'Não, prefiro uma experiência limitada', 'classe' => 'btn-normal'],
-                    ['label' => 'Configurar preferências', 'classe' => 'btn-normal'],
-                ],
-                'empilhado' => false,
-            ],
-            default => [
-                'preview' => [
-                    ['label' => 'Aceitar', 'classe' => 'btn-normal'],
-                    ['label' => 'Rejeitar', 'classe' => 'btn-normal'],
-                    ['label' => 'Configurar', 'classe' => 'btn-normal'],
-                ],
-                'empilhado' => false,
-            ],
-        };
-    @endphp
-
     <div class="text-center mb-4">
         <h2 class="fw-bold">Comparando as interfaces</h2>
-        <p class="text-muted">
+        <p class="text-muted mb-2">
             Observe as duas versões abaixo antes de responder.
         </p>
+    </div>
+
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-10">
+            <div class="border rounded-3 p-3 bg-white">
+                <p class="mb-1 small">{{ $dados['mensagem_comparacao'] }}</p>
+                <p class="text-muted small mb-0">{{ $dados['resumo']['efeito_cookies'] }}</p>
+            </div>
+        </div>
     </div>
 
     <div class="row g-4 justify-content-center align-items-stretch mb-4">
@@ -58,12 +31,15 @@
                 </p>
 
                 <div
-                    class="cookie-banner-botoes justify-content-center {{ $atual['empilhado'] ? 'banner-empilhado' : '' }}"
+                    class="cookie-banner-botoes justify-content-center {{ $dados['atual']['empilhado'] ? 'banner-empilhado' : '' }}"
                     style="margin-top: 0;"
                 >
-                    @foreach ($atual['preview'] as $botao)
-                        <span class="{{ $botao['classe'] }}">
+                    @foreach ($dados['atual']['preview'] as $botao)
+                        <span class="{{ $botao['classe'] }} {{ $botao['selecionado'] ? 'preview-selecionado' : '' }}">
                             {{ $botao['label'] }}
+                            @if ($botao['selecionado'])
+                                <span class="escolha-tag">Sua escolha</span>
+                            @endif
                         </span>
                     @endforeach
                 </div>
@@ -81,9 +57,9 @@
                 </p>
 
                 <div class="cookie-banner-botoes justify-content-center" style="margin-top: 0;">
-                    <span class="btn-normal">Aceitar</span>
-                    <span class="btn-normal">Rejeitar</span>
-                    <span class="btn-normal">Configurar</span>
+                    @foreach ($dados['referencia']['preview'] as $botao)
+                        <span class="{{ $botao['classe'] }}">{{ $botao['label'] }}</span>
+                    @endforeach
                 </div>
             </div>
         </div>

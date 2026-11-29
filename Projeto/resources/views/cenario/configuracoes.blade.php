@@ -10,7 +10,8 @@
 
             <form action="{{ route('cenario.store') }}" method="POST">
                 @csrf
-                <input type="hidden" name="variacao" value ="{{ $variacao }}">
+                <input type="hidden" name="variacao" value="{{ $variacao }}">
+                <input type="hidden" name="origem" value="configuracoes">
                 <div class="border rounded-3 p-3 mb-3 bg-white">
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" checked disabled>

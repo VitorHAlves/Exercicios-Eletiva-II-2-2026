@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cenario;
 use App\Models\EscolhaUsuario;
+use App\Support\CenarioFeedback;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -38,9 +39,20 @@ class CenarioController extends Controller
      */
     public function store(Request $request)
     {
-        //recebo a variação e a esoclha pelo formulario
+        //recebo a variação e a escolha pelo formulario
         $variacao = $request->input('variacao', 'referencia');
-        $acaoTomada = $request->input('escolha', 'configuracao_preferencias');
+        $preferencias = null;
+
+        if ($request->input('origem') === 'configuracoes') {
+            $preferencias = [
+                'analiticos' => $request->boolean('analiticos'),
+                'marketing' => $request->boolean('marketing'),
+                'personalizacao' => $request->boolean('personalizacao'),
+            ];
+            $acaoTomada = CenarioFeedback::resolverAcaoConfiguracoes($preferencias);
+        } else {
+            $acaoTomada = $request->input('escolha', 'configuracao_preferencias');
+        }
 
         //busco o cenario pela variação
         $cenario = Cenario::where('variacao', $variacao)->firstOrFail();
@@ -70,6 +82,10 @@ class CenarioController extends Controller
             'cookie_escolha' => $acaoTomada,
             'escolha_id' => $registro->id,
         ]);
+
+        if ($preferencias !== null) {
+            session(['cookie_preferencias' => $preferencias]);
+        }
 
         return redirect()
             ->route('cenario.reflexao')
@@ -109,8 +125,12 @@ class CenarioController extends Controller
 
     public function reflexao()
     {
-        return view('cenario.reflexao');
+        [$variacao, $escolha, $preferencias] = $this->resolverContextoSessao();
+        $dados = CenarioFeedback::dadosReflexao($variacao, $escolha, $preferencias);
+
+        return view('cenario.reflexao', compact('variacao', 'dados'));
     }
+
     public function salvarReflexao(Request $request){
         session(['cookie_reflexao' => $request->input('percepcao')]);
 
@@ -123,18 +143,48 @@ class CenarioController extends Controller
 
 
     public function explicacao()
-    {    
-        $variacao = session('cookie_variacao', 'referencia');    
-        $cenario = Cenario::with('mecanismos') ->where('variacao', $variacao)->firstOrFail();
-        
-        return view('cenario.explicacao', compact('variacao', 'cenario'));
-        
+    {
+        [$variacao, $escolha, $preferencias, $reflexao] = $this->resolverContextoSessao();
+        $cenario = Cenario::with('mecanismos')->where('variacao', $variacao)->firstOrFail();
+        $dados = CenarioFeedback::dadosExplicacao($variacao, $escolha, $preferencias, $reflexao);
+
+        return view('cenario.explicacao', compact('variacao', 'cenario', 'dados'));
     }
 
 
     public function comparacao()
     {
-        $variacao = session('cookie_variacao','referencia');
-        return view('cenario.comparacao',compact('variacao'));
+        [$variacao, $escolha, $preferencias, $reflexao] = $this->resolverContextoSessao();
+        $dados = CenarioFeedback::dadosComparacao($variacao, $escolha, $preferencias, $reflexao);
+
+        return view('cenario.comparacao', compact('variacao', 'dados'));
+    }
+
+    private function resolverContextoSessao(): array
+    {
+        $variacao = session('cookie_variacao', 'referencia');
+        $escolha = session('cookie_escolha');
+        $preferencias = session('cookie_preferencias');
+        $reflexao = session('cookie_reflexao');
+
+        if ($escolha === null && Auth::check()) {
+            $cenarioId = Cenario::where('variacao', $variacao)->value('id');
+            $registro = $cenarioId
+                ? EscolhaUsuario::where('user_id', Auth::id())
+                    ->where('cenario_id', $cenarioId)
+                    ->latest('id')
+                    ->first()
+                : null;
+
+            $escolha = $registro?->acao_tomada ?? 'aceitar';
+            $reflexao = $reflexao ?? $registro?->reflexao;
+        }
+
+        return [
+            $variacao,
+            $escolha ?? 'aceitar',
+            is_array($preferencias) ? $preferencias : null,
+            $reflexao,
+        ];
     }
 }

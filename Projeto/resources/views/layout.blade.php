@@ -127,6 +127,21 @@
     }
     .banner-empilhado .btn-alto,
     .banner-empilhado.btn-alto { grid-column: 1 / -1; justify-self: start; }
+    .preview-selecionado {
+        outline: 3px solid var(--highlight);
+        outline-offset: 2px;
+        position: relative;
+    }
+    .escolha-tag {
+        font-size: .72rem;
+        font-weight: 600;
+        color: var(--ink);
+        background: var(--highlight);
+        padding: .1rem .45rem;
+        border-radius: 999px;
+        margin-left: .35rem;
+        vertical-align: middle;
+    }
 
     /* --- Hero da landing (welcome.blade.php) --- */
     .hero { padding: 4rem 0 3rem; }
